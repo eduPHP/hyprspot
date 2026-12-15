@@ -22,6 +22,7 @@ from hyprspot.mpris import MprisServer  # noqa: E402
 from hyprspot.config import (CACHE_DIR, CONFIG_PATH, DEFAULT_MARGIN, PLAYED_PATH, TOKEN_PATH, load_config,  # noqa: E402
                              save_margin, update_config)
 from hyprspot.focus import FocusWatcher, hypr_cursor, hypr_outputs  # noqa: E402
+from hyprspot.lyrics import NONE as NO_LYRICS, LyricsCache, LyricsClient  # noqa: E402
 from hyprspot.soloist import SoloistClient, repeat_commands  # noqa: E402
 from hyprspot.soloistctl import days_left, installed_version  # noqa: E402
 from hyprspot.state import (AppState, QueueSync, SkipDetector, Throttle, apply_event, clock_ms,  # noqa: E402
@@ -117,6 +118,13 @@ class SettingsBridge:
         self.app.win.set_placement(placement)
         self.app.expanded.set_dropdown(placement == "waybar")
         self.app.update_bar()
+
+    def set_lyrics(self, on: bool) -> None:
+        self.app.config.lyrics = on
+        update_config(CONFIG_PATH, lyrics=on)
+        self.app.expanded.set_lyrics_enabled(on)
+        if on:
+            self.app.load_lyrics()
 
     def monitors(self) -> list[str]:
         return [o.name for o in sorted(hypr_outputs(), key=lambda o: (o.x, o.y))]
@@ -235,6 +243,7 @@ class HyprspotApp(Gtk.Application):
         self.session = Soup.Session()
         self.api = WebApi(TokenStore(TOKEN_PATH), self.session)
         self.art = ArtLoader(ArtCache(CACHE_DIR / "art"), self.session)
+        self.lyrics_api = LyricsClient(soup_transport(self.session), LyricsCache(CACHE_DIR / "lyrics"))
         self.focus = FocusWatcher()
         self.volume = Throttle(100)
         self.queue_sync = QueueSync(lambda name, fields: self.client.send(name, **fields))
@@ -246,7 +255,9 @@ class HyprspotApp(Gtk.Application):
                                      on_open_playlist=self._open_playlist,
                                      on_play_playlist=self._play_playlist,
                                      on_pick_track=self._pick_track,
-                                     settings=SettingsView(self.state, SettingsBridge(self)))
+                                     settings=SettingsView(self.state, SettingsBridge(self)),
+                                     on_retry_lyrics=lambda: self.load_lyrics(force=True),
+                                     lyrics_enabled=self.config.lyrics)
         self.win = HyprspotWindow(self, self.config, self.compact, self.expanded,
                                   lambda m: save_margin(CONFIG_PATH, m, self.win.output), self._on_compact_key,
                                   on_push_offscreen=self._hide_hint)
@@ -412,6 +423,7 @@ class HyprspotApp(Gtk.Application):
             self._skipped.append(skipped.title)
             self._flash_error(skip_message(self._skipped), SKIP_NOTICE_MS)
         self._fetch_meta_if_missing()
+        self.load_lyrics()
         uri = self.state.playback.track.uri if self.state.playback.track else None
         if uri != self._last_track_uri:
             self._last_track_uri = uri
@@ -432,8 +444,32 @@ class HyprspotApp(Gtk.Application):
             self._meta[t.uri] = full
             pb = self.state.playback
             self.state.set_playback(replace(pb, track=fill_track(pb.track, self._meta)))
+            self.load_lyrics()
 
         self.api.track(t.uri, got)
+
+    # ------------------------------------------------------------------ letras
+    def load_lyrics(self, force: bool = False) -> None:
+        """Busca a letra da faixa atual quando ela muda (o cache em disco evita buscar de novo)."""
+        if not self.config.lyrics:
+            return
+        t = self.state.playback.track
+        if t is None or not t.title:  # sem nome ainda: espera a Web API completar a faixa
+            return
+        if not force and self.state.lyrics_uri == t.uri:
+            return
+        uri = t.uri
+        if not uri.startswith("spotify:track:"):  # episódios de podcast e afins não têm letra
+            self.state.set_lyrics(uri, "ok", NO_LYRICS)
+            return
+        self.state.set_lyrics(uri, "loading")
+
+        def done(lyr, err):
+            cur = self.state.playback.track
+            if cur is not None and cur.uri == uri:
+                self.state.set_lyrics(uri, "error" if err else "ok", lyr, err)
+
+        self.lyrics_api.fetch(t, done)
 
     # ------------------------------------------------------------------ tela da playlist
     def _set_library(self, items: list) -> None:

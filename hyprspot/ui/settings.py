@@ -1,4 +1,4 @@
-"""Aba Ajustes do expandido: transparência, posição, chave do Soloist e conta."""
+"""Aba Ajustes do expandido: transparência, letras, posição, chave do Soloist e conta."""
 from __future__ import annotations
 
 from typing import Callable, Protocol
@@ -28,6 +28,7 @@ class SettingsActions(Protocol):
     def preview_opacity(self, value: float) -> None: ...  # muda na tela, sem gravar
     def set_opacity(self, value: float) -> None: ...
     def set_blur(self, on: bool) -> None: ...
+    def set_lyrics(self, on: bool) -> None: ...
     def set_anchor(self, anchor: str) -> None: ...
     def set_placement(self, placement: str) -> None: ...
     def set_monitor(self, name: str) -> None: ...
@@ -99,7 +100,8 @@ class SettingsView(Gtk.Box):
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8,
                        margin_start=10, margin_end=10, margin_top=2, margin_bottom=12)
         body.add_css_class("hs-settings")
-        for w in (*self._build_look(), *self._build_position(), *self._build_soloist(), *self._build_account()):
+        for w in (*self._build_look(), *self._build_lyrics(), *self._build_position(), *self._build_soloist(),
+                  *self._build_account()):
             body.append(w)
         sw = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
         sw.set_child(body)
@@ -134,6 +136,18 @@ class SettingsView(Gtk.Box):
                 blur_row,
                 _caption("Com o desfoque, o Hyprland também escurece o que fica atrás. "
                          "Desligado, a área de trabalho aparece nítida.")]
+
+    def _build_lyrics(self) -> list[Gtk.Widget]:
+        row = Gtk.Box(spacing=8)
+        row.append(label("Mostrar letras", "hs-set-label"))
+        self.lyrics = Gtk.Switch(valign=Gtk.Align.CENTER)
+        self.lyrics.add_css_class("hs-switch")
+        self.lyrics.update_property([Gtk.AccessibleProperty.LABEL], ["Mostrar a aba Letra"])
+        self.lyrics.connect("notify::active", self._on_lyrics)
+        row.append(self.lyrics)
+        return [_section("Letras"), row,
+                _caption("Aba Letra, com a linha cantada destacada no ritmo da música (tecla L). "
+                         "As letras vêm do LRCLIB, um acervo aberto; nem toda música tem.")]
 
     def _build_position(self) -> list[Gtk.Widget]:
         grid = Gtk.Grid(column_spacing=6, row_spacing=6, column_homogeneous=True)
@@ -212,6 +226,10 @@ class SettingsView(Gtk.Box):
         if not self._syncing:
             self.a.set_blur(switch.get_active())
 
+    def _on_lyrics(self, switch: Gtk.Switch, _p) -> None:
+        if not self._syncing:
+            self.a.set_lyrics(switch.get_active())
+
     def _pick_anchor(self, anchor: str) -> None:
         self.a.set_anchor(anchor)
         self.sync()
@@ -245,6 +263,7 @@ class SettingsView(Gtk.Box):
         self.opacity.set_value(transparency_pct(c.opacity))
         self.opacity_value.set_label(f"{transparency_pct(c.opacity)} %")
         self.blur.set_active(c.blur)
+        self.lyrics.set_active(c.lyrics)
         self._syncing = False
         for key, b in self._placement_btns.items():
             toggle_class(b, "on", key == c.placement)

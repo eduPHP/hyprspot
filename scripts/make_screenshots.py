@@ -12,6 +12,7 @@ import math
 import os
 import random
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +44,7 @@ gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gdk, GLib, Graphene, Gsk, Gtk  # noqa: E402
 from gi.repository import Gtk4LayerShell as LS  # noqa: E402
 
+from hyprspot.lyrics import Lyrics  # noqa: E402
 from hyprspot.model import Playlist, Track  # noqa: E402
 from hyprspot.state import AppState, Playback  # noqa: E402
 from hyprspot.ui.common import load_css  # noqa: E402
@@ -78,6 +80,26 @@ SEARCH_PLAYLISTS = [
     Playlist("spotify:playlist:s1", "Highway Rock", "rockzone", "art:20"),
     Playlist("spotify:playlist:s2", "Road Trip Classics", "joao.p", "art:21"),
 ]
+# aba Letra: música e letra inventadas (letras de verdade têm direitos autorais)
+LYRIC_TRACK = Track("spotify:track:fake20", "Faróis na Serra", "Os Andarilhos", "Estrada Noturna", 241_000, "art:22")
+LYRIC_POS = 44_000
+LYRICS = Lyrics(lines=(
+    (0, ""),
+    (12_000, "Saí antes do sol, com o tanque cheio"),
+    (16_500, "A serra inteira acesa no retrovisor"),
+    (21_000, "Rádio no volume que a estrada pede"),
+    (25_500, "E nenhum lugar pra chegar"),
+    (30_000, ""),
+    (38_000, "Faróis na serra, faróis na serra"),
+    (42_000, "Cada curva é um jeito de voltar"),
+    (46_500, "Faróis na serra, faróis na serra"),
+    (51_000, "Quem anda à noite aprende a enxergar"),
+    (56_000, ""),
+    (64_000, "Parei num posto que já nem tem nome"),
+    (68_500, "Café de garrafa e um aceno de mão"),
+    (73_000, "O asfalto conta o que a cidade esquece"),
+    (77_500, "E a lua vem no meu vão"),
+))
 QUERY = "highway"
 RESULTS = [
     NOW,
@@ -305,6 +327,15 @@ def widget_shots(out: Path, done) -> None:
 
     def step4():
         render(expanded, ExpandedView.WIDTH, ExpandedView.HEIGHT, 16, out / "expanded-settings.png")
+        state.set_playback(replace(state.playback, track=LYRIC_TRACK, position_ms=LYRIC_POS))
+        state.set_lyrics(LYRIC_TRACK.uri, "ok", LYRICS)
+        expanded.show_tab("lyrics")
+        GLib.timeout_add(1500, step5)
+        return False
+
+    def step5():
+        render(expanded, ExpandedView.WIDTH, ExpandedView.HEIGHT, 16, out / "expanded-lyrics.png")
+        state.set_playback(replace(state.playback, track=NOW, position_ms=82_000))
         for w in wins:
             w.destroy()
         state.set_ui(tab="playlists")
