@@ -31,6 +31,7 @@ class Config:
     opacity: float = 0.94  # fundo do widget: 1 = opaco
     blur: bool = True  # desfoque do Hyprland atrás do widget
     placement: str = "floating"  # floating | waybar (um item na barra abre o player embaixo)
+    lyrics: bool = True  # aba Letra no expandido (letras do LRCLIB)
 
 
 def _read(path: Path) -> dict:
@@ -64,6 +65,8 @@ def load_config(path: Path = CONFIG_PATH, token_path: Path = TOKEN_PATH) -> Conf
         c.placement = raw["placement"]
     if isinstance(raw.get("blur"), bool):
         c.blur = raw["blur"]
+    if isinstance(raw.get("lyrics"), bool):
+        c.lyrics = raw["lyrics"]
     o = raw.get("opacity")
     if isinstance(o, (int, float)) and not isinstance(o, bool):
         c.opacity = clamp_opacity(o)

@@ -274,6 +274,11 @@ class AppState(GObject.Object):
         self.soloist_days_left: int | None = None
         self.queue: list[Track] = []
         self.queue_context: str | None = None
+        # letra da faixa `lyrics_uri`: status idle | loading | ok | error (ok com lyrics.found False = não tem)
+        self.lyrics_uri: str | None = None
+        self.lyrics_status = "idle"
+        self.lyrics = None
+        self.lyrics_error: str | None = None
 
     def set_playback(self, pb: Playback) -> None:
         if pb != self.playback:
@@ -322,3 +327,9 @@ class AppState(GObject.Object):
         if liked != self.liked:
             self.liked = liked
             self.emit("changed", "liked")
+
+    def set_lyrics(self, uri: str | None, status: str, lyrics=None, error: str | None = None) -> None:
+        new = (uri, status, lyrics, error)
+        if new != (self.lyrics_uri, self.lyrics_status, self.lyrics, self.lyrics_error):
+            self.lyrics_uri, self.lyrics_status, self.lyrics, self.lyrics_error = new
+            self.emit("changed", "lyrics")

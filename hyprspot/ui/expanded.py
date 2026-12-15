@@ -1,4 +1,4 @@
-"""Modo expandido: abas Playlists | Buscar, lista rolável e rodapé com controles."""
+"""Modo expandido: abas Playlists | Buscar | Letra, lista rolável e rodapé com controles."""
 from __future__ import annotations
 
 from typing import Callable
@@ -16,6 +16,7 @@ from hyprspot.ui.common import (KEY_NEXT, KEY_PLAY, KEY_PREV, icon_button, label
 from hyprspot.ui.compact import context_name  # noqa: E402
 from hyprspot.ui.cover import ArtLoader, Cover  # noqa: E402
 from hyprspot.ui.lists import make_list, playlist_row, replace_rows, track_row  # noqa: E402
+from hyprspot.ui.lyrics_view import LyricsView  # noqa: E402
 from hyprspot.ui.playlist_page import PlaylistPage  # noqa: E402
 from hyprspot.ui import theme  # noqa: E402
 from hyprspot.model import Playlist  # noqa: E402
@@ -37,7 +38,9 @@ class ExpandedView(Gtk.Box):
                  on_open_playlist: Callable[[Playlist, str], None] | None = None,
                  on_play_playlist: Callable[[str, bool], None] | None = None,
                  on_pick_track: Callable[[str, str], None] | None = None,
-                 settings: Gtk.Widget | None = None):
+                 settings: Gtk.Widget | None = None,
+                 on_retry_lyrics: Callable[[], None] | None = None,
+                 lyrics_enabled: bool = True):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.state, self.on_command, self.on_search, self.on_like = state, on_command, on_search, on_like
         self.on_collapse = on_collapse
@@ -56,7 +59,9 @@ class ExpandedView(Gtk.Box):
         self._search_offset = 0
 
         self.settings = settings
-        self.tab_names = ("playlists", "search", "settings") if settings is not None else ("playlists", "search")
+        self.lyrics_enabled = lyrics_enabled
+        self.lyrics = LyricsView(state, lambda ms: self.on_command("seek", {"position_ms": ms}),
+                                 on_retry_lyrics or (lambda: None))
         self.append(self._build_header())
         self.stack = Gtk.Stack(vexpand=True, transition_type=Gtk.StackTransitionType.NONE)
         # cada aba tem a sua pilha: a lista e, por cima, a tela de uma playlist
@@ -64,6 +69,7 @@ class ExpandedView(Gtk.Box):
         self.pages: dict[str, PlaylistPage] = {}
         self.stack.add_named(self._nav("playlists", self._build_playlists()), "playlists")
         self.stack.add_named(self._nav("search", self._build_search()), "search")
+        self.stack.add_named(self.lyrics, "lyrics")
         if settings is not None:
             self.stack.add_named(settings, "settings")
         self.append(self.stack)
@@ -89,8 +95,11 @@ class ExpandedView(Gtk.Box):
         tabs.add_css_class("hs-tabs")
         self.tab_pl = self._tab("Playlists", "view-list-bullet-symbolic", "playlists")
         self.tab_sr = self._tab("Buscar", "system-search-symbolic", "search")
+        self.tab_ly = self._tab("Letra", "media-view-subtitles-symbolic", "lyrics")
+        self.tab_ly.set_visible(self.lyrics_enabled)
         tabs.append(self.tab_pl)
         tabs.append(self.tab_sr)
+        tabs.append(self.tab_ly)
         self.tab_st = None
         if self.settings is not None:  # só o ícone, à esquerda das abas
             self.tab_st = icon_button("emblem-system-symbolic", "Ajustes", lambda: self.show_tab("settings"),
@@ -101,6 +110,22 @@ class ExpandedView(Gtk.Box):
         self.collapse_btn = icon_button("pan-down-symbolic", "Recolher", self.on_collapse)
         bar.append(self.collapse_btn)
         return bar
+
+    @property
+    def tab_names(self) -> tuple[str, ...]:
+        names = ["playlists", "search"]
+        if self.lyrics_enabled:
+            names.append("lyrics")
+        if self.settings is not None:
+            names.append("settings")
+        return tuple(names)
+
+    def set_lyrics_enabled(self, on: bool) -> None:
+        """Ajustes > Letras: mostra ou esconde a aba (desligada, quem estava nela volta às playlists)."""
+        self.lyrics_enabled = on
+        self.tab_ly.set_visible(on)
+        if not on and self.state.tab == "lyrics":
+            self.show_tab("playlists")
 
     def _tab(self, text: str, icon: str, name: str) -> Gtk.Button:
         b = Gtk.Button()
@@ -380,6 +405,9 @@ class ExpandedView(Gtk.Box):
         if keyval in (Gdk.KEY_q, Gdk.KEY_Q) and not typing:
             self.on_quit()
             return True
+        if keyval in (Gdk.KEY_l, Gdk.KEY_L) and not typing and self.lyrics_enabled:
+            self.show_tab("lyrics")
+            return True
         if keyval == Gdk.KEY_slash and not typing:
             self.state.set_ui(tab="search")
             self.focus_search()
@@ -434,6 +462,7 @@ class ExpandedView(Gtk.Box):
         tab = self.state.tab
         toggle_class(self.tab_pl, "selected", tab == "playlists")
         toggle_class(self.tab_sr, "selected", tab == "search")
+        toggle_class(self.tab_ly, "selected", tab == "lyrics")
         if self.tab_st is not None:
             toggle_class(self.tab_st, "selected", tab == "settings")
         if tab not in self.tab_names:

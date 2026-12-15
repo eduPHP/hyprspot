@@ -49,6 +49,10 @@ class FakeActions:
         self.cfg.blur = on
         self.calls.append(("blur", on))
 
+    def set_lyrics(self, on):
+        self.cfg.lyrics = on
+        self.calls.append(("lyrics", on))
+
     def set_placement(self, pl):
         self.cfg.placement = pl
         self.calls.append(("placement", pl))
@@ -100,10 +104,12 @@ def expanded():
 
 
 @needs_display
-def test_tab_cycles_through_three_tabs_and_hides_the_player(expanded):
+def test_tab_cycles_through_all_tabs_and_hides_the_player(expanded):
     from gi.repository import Gdk
     state, v, *_ = expanded
     v._on_key(None, Gdk.KEY_Tab, 0, 0)
+    v._on_key(None, Gdk.KEY_Tab, 0, 0)
+    assert state.tab == "lyrics" and v.footer.get_visible()  # a letra mantém o player embaixo
     v._on_key(None, Gdk.KEY_Tab, 0, 0)
     assert state.tab == "settings" and not v.footer.get_visible()
     v._on_key(None, Gdk.KEY_Tab, 0, 0)
@@ -172,3 +178,14 @@ def test_waybar_placement_hides_corner_and_monitor(expanded):
     assert ("placement", "waybar") in acts.calls
     assert s._placement_btns["waybar"].has_css_class("on")
     assert not any(w.get_visible() for w in s._floating_only)
+
+
+@needs_display
+def test_lyrics_switch_saves_and_hides_the_tab(expanded):
+    state, v, s, acts, _ = expanded
+    v.show_tab("settings")
+    assert s.lyrics.get_active() and v.tab_ly.get_visible()
+    s.lyrics.set_active(False)
+    assert acts.calls[-1] == ("lyrics", False)
+    v.set_lyrics_enabled(False)  # o app chama isto ao gravar
+    assert not v.tab_ly.get_visible() and "lyrics" not in v.tab_names

@@ -260,8 +260,8 @@ def test_search_tab_keeps_open_page_when_switching_tabs(nav):
     state, v, _ = nav
     v.show_tab("search")
     v.open_playlist(state.playlists[0], "search")
-    v._on_key(None, Gdk.KEY_Tab, 0, 0)
-    v._on_key(None, Gdk.KEY_Tab, 0, 0)
+    for _ in v.tab_names:  # uma volta completa pelas abas
+        v._on_key(None, Gdk.KEY_Tab, 0, 0)
     assert state.tab == "search" and v.page_open("search")
     v.show_tab("playlists")
     v.show_tab("search")

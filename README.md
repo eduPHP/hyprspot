@@ -1,6 +1,6 @@
 # hyprspot
 
-Mini player de Spotify para o Hyprland. Fica sempre por cima, num canto da tela, com os controles a um clique. Quando você precisa de mais, ele expande e mostra suas playlists e uma busca. Ao clicar fora, volta ao tamanho mínimo.
+Mini player de Spotify para o Hyprland. Fica sempre por cima, num canto da tela, com os controles a um clique. Quando você precisa de mais, ele expande e mostra suas playlists, uma busca e a letra da música. Ao clicar fora, volta ao tamanho mínimo.
 
 <p align="center">
   <img src="docs/screenshots/compact.png" width="376" alt="hyprspot compacto: capa, título, artista e os botões anterior, play e próxima">
@@ -12,15 +12,18 @@ Mini player de Spotify para o Hyprland. Fica sempre por cima, num canto da tela,
   &nbsp;
   <img src="docs/screenshots/expanded-search.png" width="260" alt="hyprspot expandido com a busca de playlists e músicas">
 </p>
+<p align="center">
+  <img src="docs/screenshots/expanded-lyrics.png" width="260" alt="Aba Letra: a linha cantada acesa no meio da letra sincronizada, com o player embaixo">
+</p>
 
 - **Compacto (320×64):** capa, faixa, artista, anterior / play / próxima e barra de progresso. Para ajustar o volume, role o mouse sobre ele.
-- **Expandido (360×600):** playlists, a tela de cada playlist com a fila "A seguir", busca de músicas e playlists conforme você digita, curtir, aleatório, repetir, posição da música e volume. A aba **Ajustes** muda a transparência, o canto, o monitor e a chave do Soloist sem editar arquivo.
+- **Expandido (360×600):** playlists, a tela de cada playlist com a fila "A seguir", busca de músicas e playlists conforme você digita, a letra da música com a linha cantada destacada, curtir, aleatório, repetir, posição da música e volume. A aba **Ajustes** muda a transparência, as letras, o canto, o monitor e a chave do Soloist sem editar arquivo.
 - **Rápido:** os comandos vão direto para o player local e respondem em cerca de 15 ms. Os botões não esperam a resposta do Spotify para mudar na tela.
 - **Discreto:** não rouba o foco das outras janelas, recolhe sozinho quando você clica fora e pode ser arrastado para qualquer canto.
 
 ## Como funciona
 
-O som sai pelo **[Spotify Soloist](https://developer.spotify.com/documentation/soloist)**, o player oficial do Spotify sem janela, que roda como serviço do usuário. O hyprspot conversa com ele por um WebSocket local (`127.0.0.1:9090`). Playlists, busca e curtidas vêm da **Web API** do Spotify, com login PKCE, sem *client secret*.
+O som sai pelo **[Spotify Soloist](https://developer.spotify.com/documentation/soloist)**, o player oficial do Spotify sem janela, que roda como serviço do usuário. O hyprspot conversa com ele por um WebSocket local (`127.0.0.1:9090`). Playlists, busca e curtidas vêm da **Web API** do Spotify, com login PKCE, sem *client secret*. As letras vêm do **[LRCLIB](https://lrclib.net)**, um acervo aberto e gratuito, sem chave (a API de letras do Spotify não é pública).
 
 Por isso a configuração pede duas coisas, as duas gratuitas e só suas: uma **chave do Soloist** e um **app da Web API**. A tela de configuração guia as duas.
 
@@ -119,12 +122,13 @@ Por fim, abra **Settings** e cole o **Client ID** no campo. É o Client ID, não
 | Expandir / recolher | `Super+Alt+M`, ou clique na capa ou no título |
 | Abrir direto na busca | `Super+Alt+B` |
 | Abrir uma playlist | clique nela, na lista ou na busca: ela começa a tocar e abre a tela dela, com "Tocar", "Aleatório" e a fila "A seguir". Clique numa música da fila para tocar a playlist a partir dela. Se a playlist já estiver tocando, só abre a tela. As playlists que você tocou e que não são da sua biblioteca aparecem na aba Playlists, logo abaixo de Músicas Curtidas: as tocadas pela busca e as do "tocadas recentemente" do Spotify, de qualquer aparelho. As últimas 20 ficam guardadas em `~/.local/state/hyprspot/played.json`. Quem fez login antes desta versão precisa rodar `hyprspot login` de novo para dar a permissão de ler as tocadas recentemente. |
+| Ver a letra | aba **Letra** do expandido, ou `L` (fora da busca). Com letra sincronizada, a linha cantada acende e fica no meio, acompanhando a música; clique numa linha para pular para ela. Rolar com o mouse pausa o acompanhamento por uns segundos. Sem sincronia, a letra aparece inteira para rolar. Quando o LRCLIB não tem a música, a aba avisa. As letras ficam guardadas em `~/.cache/hyprspot/lyrics`, então cada música é buscada uma vez só. |
 | Esconder / mostrar | `Super+Alt+H` |
 | Volume | rolar o mouse sobre o widget compacto |
 | Mover o widget | arrastar o compacto com o botão esquerdo (no touchpad, um dedo) ou qualquer modo com o botão do meio. Ele passa de um monitor para outro seguindo o cursor (o Hyprland não avisa quando você solta o botão depois de trocar de tela, então ali ele fica onde o cursor parar), não sai da área visível, e a posição (e o monitor) ficam salvos. |
 | Fechar o hyprspot | `q` com o mouse parado sobre o widget, ou no expandido fora da busca. A música continua tocando. |
 | Teclado no compacto | com o mouse parado sobre o widget: `Espaço` toca/pausa, `←` `→` trocam de faixa, `q` fecha |
-| Teclado no expandido | `Esc` volta da tela da playlist e, na lista, recolhe; `Tab` troca de aba (Playlists, Buscar, Ajustes), `/` vai para a busca, `Espaço` toca/pausa, `←` `→` trocam de faixa (fora da busca), `↑` `↓` e `Enter` nos resultados |
+| Teclado no expandido | `Esc` volta da tela da playlist e, na lista, recolhe; `Tab` troca de aba (Playlists, Buscar, Letra, Ajustes), `/` vai para a busca, `L` abre a letra, `Espaço` toca/pausa, `←` `→` trocam de faixa (fora da busca), `↑` `↓` e `Enter` nos resultados |
 | Teclas de mídia | tocar/pausar, próxima, anterior e parar controlam o hyprspot quando é ele que está tocando. O hyprspot se registra como player MPRIS, então os atalhos do sistema (`playerctl`/`swayosd`) continuam como estão e o navegador e outros players seguem funcionando: as teclas vão para quem está tocando. Com o Soloist fora do ar ou outro aparelho tocando no Spotify, o hyprspot fica por último na fila. O hyprspot só liga a tecla Stop, que o Omarchy deixa sem atalho; as de volume continuam com o sistema. |
 
 Comandos de terminal: `hyprspot toggle | expand [--search] | settings | collapse | hide | show | quit | play-pause | next | prev | setup | login | soloist-status | soloist-update`.
@@ -137,7 +141,7 @@ Para integrar a outros painéis (Waybar, eww etc.):
 ### Ajustes
 
 <p align="center">
-  <img src="docs/screenshots/expanded-settings.png" width="260" alt="Aba Ajustes: transparência, desfoque, onde fica, canto e monitor">
+  <img src="docs/screenshots/expanded-settings.png" width="260" alt="Aba Ajustes: transparência, desfoque, letras, onde fica, canto e monitor">
   &nbsp;
   <img src="docs/screenshots/waybar.png" width="440" alt="hyprspot na Waybar: anterior, tocar/pausar e próxima, o item com o progresso como fundo, e o player aberto embaixo">
 </p>
@@ -146,6 +150,7 @@ A aba **Ajustes** do expandido (a engrenagem à esquerda das abas, ou `hyprspot 
 
 - **Transparência** do fundo, de 0 % (opaco) a 70 %. Só o fundo fica transparente; textos e botões continuam nítidos, e o desfoque do Hyprland continua atrás.
 - **Desfoque:** liga ou desliga o blur do Hyprland atrás do widget. O blur do Omarchy também escurece o fundo (`brightness` do blur no `looknfeel.conf`); desligado, a transparência mostra a área de trabalho nítida.
+- **Letras:** mostra ou esconde a aba Letra. Desligada, o hyprspot nem busca as letras.
 - **Onde fica:** "Flutuando" (o widget de sempre) ou "Na Waybar". Na Waybar o widget flutuante some e vira os botões de faixa anterior, tocar/pausar e próxima, seguidos de um item com a faixa e o artista, com o fundo enchendo conforme a música anda; clicar no item abre o player logo abaixo, o botão direito toca/pausa, o do meio pula de faixa e rolar muda o volume. Na primeira vez, o hyprspot põe `custom/hyprspot-prev`, `custom/hyprspot-play`, `custom/hyprspot-next` e `custom/hyprspot` no início de `modules-right` do `~/.config/waybar/config.jsonc` e o estilo no `style.css`, com backup `.bak.hyprspot.<data>` de cada um (quem já tinha o item ganha o botão de tocar/pausar ao abrir o hyprspot na Waybar). Flutuando, o item some da barra sozinho.
 - **Canto:** leva o widget para um dos quatro cantos. Depois disso, arrastar continua funcionando.
 - **Monitor:** prende o widget a um monitor, ou "Automático" para abrir no monitor em foco.
@@ -162,6 +167,7 @@ collapse_delay_ms = 150     # espera antes de recolher ao perder o foco
 opacity = 0.94              # opacidade do fundo, de 0.3 a 1 (a aba Ajustes grava aqui)
 blur = true                 # desfoque do Hyprland atrás do widget
 placement = "floating"      # floating | waybar
+lyrics = true               # aba Letra (letras do LRCLIB)
 ```
 
 Os atalhos ficam em `~/.config/hypr/hyprspot.conf`. Esse arquivo é recriado sempre que você roda o instalador. Para trocar uma tecla, use `unbind` e `bind` num arquivo seu, carregado depois dele.
@@ -210,6 +216,7 @@ rm -rf ~/.config/hyprspot ~/.cache/hyprspot
 
 - A chave do Soloist, o Client ID e o token de login ficam só em `~/.config/hyprspot/`, a chave com permissão 600.
 - O WebSocket do Soloist escuta apenas em `127.0.0.1`.
+- Para achar a letra, o hyprspot manda ao LRCLIB o nome, o artista, o álbum e a duração da faixa que está tocando (nada da sua conta). Desligue em Ajustes > Letras se não quiser.
 - Cada pessoa usa a própria chave e o próprio app.
 - O hyprspot é para uso pessoal: a [política de desenvolvedor do Spotify](https://developer.spotify.com/policy) proíbe uso comercial.
 
