@@ -7,6 +7,10 @@ ConditionPathExists=%h/.config/hyprspot/soloist.env
 
 [Service]
 EnvironmentFile=%h/.config/hyprspot/soloist.env
+# o network-online.target não vale para serviços do usuário: no boot o Soloist subia antes do
+# Wi-Fi, o login falhava ("login failed") e ele não tentava de novo. Espera o DNS responder (até 60 s).
+ExecStartPre=-/bin/sh -c 'i=0; while [ $$i -lt 60 ]; do getent hosts apresolve.spotify.com >/dev/null 2>&1 && exit 0; i=$$((i+1)); sleep 1; done'
+TimeoutStartSec=90
 ExecStart=%h/.local/bin/soloist --device-name hyprspot --api-key ${SOLOIST_API_KEY} --ws 127.0.0.1:9090 --initial-volume 60
 Restart=on-failure
 RestartSec=5
